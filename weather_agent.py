@@ -1,5 +1,7 @@
 from dotenv import load_dotenv
-from openai import OpenAI
+from langfuse import Langfuse, observe
+# from openai import OpenAI
+from langfuse.openai import openai
 from langsmith.wrappers import wrap_openai
 import requests
 import os
@@ -8,8 +10,12 @@ import json
 
 load_dotenv()
 
-client = wrap_openai(OpenAI(api_key=os.getenv("OPENAI_KEY")))
+# client = wrap_openai(OpenAI(api_key=os.getenv("OPENAI_KEY")))
 
+# Langfuse Client
+client = openai.Client(api_key=os.getenv("OPENAI_API_KEY"))
+
+@observe
 def get_weather(city: str):
 
     print(" 🛠 Tool Called: get_weather", city)
@@ -22,15 +28,10 @@ def get_weather(city: str):
     return "Unable to fetch weather information"
 
 # A agent to to run a command
+@observe
 def run_command(command):
     result = os.system(command= command)
     return result
-
-# print(run_command("ls"))
-
-# def add(x, y): 
-#     print(" 🛠 Tool Called: add")``
-#     return x + y
 
 
 available_tools = {
@@ -43,10 +44,7 @@ available_tools = {
         "fn": run_command,
         "description": "Takes a command as input to execute on system and return output"
     }
-    # "add": {
-    #     "fn": add,
-    #     "description": "Takes two number and add both numbers"
-    # }
+   
 }
 
 system_prompt = f""" 
@@ -116,16 +114,4 @@ while True:
             print(f"🤖: {parsed_output.get("content")}")
             break
 
-    # response = client.chat.completions.create(
-    #     model="gpt-4o",
-    #     response_format={"type": "json_object"},
-    #     messages=[
-    #         {"role": "system", "content": system_prompt},
-    #         {"role": "user", "content": "What is the current weather of Golaghat?"},
-    #         { "role": "assistant", "content": json.dumps({ "step": "plan", "content": "The user is interested in the current weather data of Golaghat." })},
-    #         { "role": "assistant", "content": json.dumps({"step": "plan", "content": "From the available tools, I should call get_weather to retrieve the weather information."})},
-    #         { "role": "assistant", "content": json.dumps({"step": "action", "function": "get_weather", "input": "Delhi"})},
-    #     ]
-    # )
-
-    # print(response.choices[0].message.content)
+    
